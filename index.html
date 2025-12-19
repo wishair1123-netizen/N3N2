@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>日语N2每日精练 - 手机版</title>
+    <style>
+        /* 关键 2：针对手机端的全局样式优化 */
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+            background: #f0f2f5; /* 稍微深一点的背景，突出内容卡片 */
+            padding: 15px; 
+            color: #333; 
+            line-height: 1.6;
+            -webkit-tap-highlight-color: transparent; /* 消除移动端点击时的蓝色高亮框 */
+        }
+        
+        .container { 
+            max-width: 100%; /* 适配手机宽度 */
+            margin: 0 auto; 
+            background: #fff; 
+            padding: 20px; 
+            border-radius: 16px; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05); 
+        }
+
+        .progress { 
+            color: #888; 
+            font-size: 0.85em; 
+            margin-bottom: 12px; 
+            display: block;
+            text-align: center;
+        }
+
+        .question { 
+            font-size: 1.2em; /* 手机端稍大的字号更易读 */
+            font-weight: bold; 
+            margin-bottom: 20px; 
+            color: #2c3e50; 
+        }
+
+        .full-sentence-box { 
+            display: none; 
+            background: #f0f7ff; 
+            padding: 15px; 
+            border-left: 4px solid #3498db; 
+            margin-bottom: 20px; 
+            border-radius: 8px; 
+            animation: fadeIn 0.4s; 
+        }
+
+        .full-text { font-size: 1.05em; color: #2980b9; font-weight: bold; margin-bottom: 5px; }
+        .trans-text { font-size: 0.9em; color: #666; }
+
+        /* 关键 3：选项按钮增大，方便手指点击 */
+        .opt-btn { 
+            display: block; 
+            width: 100%; 
+            text-align: left; 
+            padding: 16px; /* 增加内边距，手指好点 */
+            margin-bottom: 12px; 
+            border: 1px solid #eee; 
+            border-radius: 12px; 
+            background: #fff; 
+            cursor: pointer; 
+            font-size: 1.05em; 
+            transition: background 0.2s;
+            box-sizing: border-box; /* 防止 padding 撑开宽度 */
+        }
+
+        /* 手机端点击态反馈 */
+        .opt-btn:active { background: #f0f0f0; }
+
+        .correct { background: #e6f4ea !important; border-color: #34a853 !important; color: #137333; font-weight: bold; }
+        .wrong { background: #fce8e6 !important; border-color: #ea4335 !important; color: #a50e0e; }
+
+        .analysis-box { 
+            display: none; 
+            margin-top: 25px; 
+            border-top: 1px solid #eee; 
+            padding-top: 20px; 
+            animation: fadeIn 0.6s; 
+        }
+
+        .analysis-item { margin-bottom: 20px; font-size: 0.95em; }
+        .analysis-item b { display: block; margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid #f9f9f9; }
+        .analysis-item i { 
+            color: #666; 
+            font-style: normal; 
+            display: block; 
+            font-size: 0.9em; 
+            background: #f8f9fa; 
+            padding: 10px; 
+            border-radius: 8px; 
+            margin-top: 6px; 
+        }
+
+        /* 固定的下一题按钮，更像原生App */
+        .next-btn { 
+            display: none; 
+            width: 100%; 
+            padding: 16px; 
+            background: #333; 
+            color: #fff; 
+            border: none; 
+            border-radius: 12px; 
+            font-size: 1.1em; 
+            font-weight: bold;
+            margin-top: 10px;
+            margin-bottom: 30px;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="progress" class="progress">载入中...</div>
+    <div id="question" class="question"></div>
+
+    <div id="postAnswer" class="full-sentence-box">
+        <div id="fullText" class="full-text"></div>
+        <div id="transText" class="trans-text"></div>
+    </div>
+
+    <div id="options"></div>
+
+    <div id="analysis" class="analysis-box">
+        <h3 style="font-size: 1em; margin-top: 0; color: #5f6368;">🔍 解析：</h3>
+        <div id="analysisList"></div>
+    </div>
+
+    <button id="nextBtn" class="next-btn" onclick="goNext()">下一题</button>
+</div>
+
+<script src="questions.js"></script>
+
+<script>
+    var currentIdx = 0;
+    var dailyList = [];
+    var totalDailyQuestions = 20;
+
+    function init() {
+        if (typeof masterBank === 'undefined') {
+            document.getElementById('question').innerText = "加载失败：未找到 questions.js。请检查文件名。";
+            return;
+        }
+        var shuffled = [...masterBank].sort(() => 0.5 - Math.random());
+        dailyList = shuffled.slice(0, totalDailyQuestions);
+        showQuestion();
+    }
+
+    function showQuestion() {
+        var data = dailyList[currentIdx];
+        document.getElementById('progress').innerText = "进度：" + (currentIdx + 1) + " / " + dailyList.length;
+        document.getElementById('question').innerText = data.q;
+        document.getElementById('postAnswer').style.display = 'none';
+        document.getElementById('analysis').style.display = 'none';
+        document.getElementById('nextBtn').style.display = 'none';
+
+        var optArea = document.getElementById('options');
+        optArea.innerHTML = '';
+        data.options.forEach(function(text, i) {
+            var btn = document.createElement('button');
+            btn.className = 'opt-btn';
+            btn.innerText = (i + 1) + ". " + text;
+            btn.onclick = function() { checkAnswer(i); };
+            optArea.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selectedIdx) {
+        var data = dailyList[currentIdx];
+        var btns = document.getElementsByClassName('opt-btn');
+        
+        for (var i = 0; i < btns.length; i++) {
+            btns[i].disabled = true;
+            if (i === data.answer) {
+                btns[i].classList.add("correct");
+            } else if (i === selectedIdx) {
+                btns[i].classList.add("wrong");
+            }
+        }
+
+        document.getElementById('fullText').innerText = "✨ " + data.full;
+        document.getElementById('transText').innerText = "翻译：" + data.translation;
+        document.getElementById('postAnswer').style.display = 'block';
+
+        var listArea = document.getElementById('analysisList');
+        listArea.innerHTML = '';
+        data.explains.forEach(function(ex, i) {
+            var item = document.createElement('div');
+            item.className = 'analysis-item';
+            var mark = (i === data.answer) ? "✅" : "❌";
+            item.innerHTML = "<b>" + mark + " 选项 " + (i+1) + "：" + data.options[i] + "</b>" +
+                             "<span>" + ex.t + "</span>" +
+                             "<i>例：" + ex.e + "<br>译：" + ex.et + "</i>";
+            listArea.appendChild(item);
+        });
+        document.getElementById('analysis').style.display = 'block';
+        document.getElementById('nextBtn').style.display = 'block';
+        
+        // 自动滚动到解析区域，方便在小屏幕上看结果
+        setTimeout(() => {
+            document.getElementById('postAnswer').scrollIntoView({ behavior: 'smooth' });
+        }, 100);
+    }
+
+    function goNext() {
+        currentIdx++;
+        if (currentIdx < dailyList.length) {
+            showQuestion();
+            window.scrollTo(0, 0);
+        } else {
+            alert("🎉 太棒了！今日练习已完成！");
+            location.reload();
+        }
+    }
+
+    window.onload = init;
+</script>
+
+</body>
+</html>
